@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Guardian - IoT Dashboard</title>
+    <meta name="description" content="Smart Guardian: Endüstriyel İş Güvenliği IoT İzleme Paneli">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app">
+        <!-- Top Bar -->
+        <header class="topbar">
+            <div class="topbar-left">
+                <div class="logo">🛡️</div>
+                <div>
+                    <h1>Smart Guardian</h1>
+                    <p class="subtitle">Endüstriyel İş Güvenliği IoT Kontrol Merkezi</p>
+                </div>
+            </div>
+            <div class="topbar-metrics">
+                <div class="metric">
+                    <span class="metric-label">UPTIME</span>
+                    <span class="metric-value" id="uptime">00:00:00</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">PAKET</span>
+                    <span class="metric-value" id="packetCount">0</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">VERİ HIZI</span>
+                    <span class="metric-value" id="dataRate">0 KB/s</span>
+                </div>
+                <div class="metric">
+                    <div class="status-badge" id="systemStatus">
+                        <span class="pulse-dot"></span>
+                        <span>SİSTEM AKTİF</span>
+                    </div>
+                </div>
+            </div>
+            <div class="topbar-right">
+                <div class="notif-bell" id="notifBell">
+                    🔔
+                    <span class="notif-count" id="notifCount">0</span>
+                </div>
+                <button class="btn-export" onclick="exportCSV()">📥 CSV</button>
+                <div class="clock" id="clock">--:--:--</div>
+            </div>
+        </header>
+
+        <div class="layout">
+            <!-- ========== LEFT SIDEBAR ========== -->
+            <aside class="sidebar">
+                <div class="sidebar-section">
+                    <h3 class="sidebar-title">👥 Personel Filosu</h3>
+                    <!-- Worker Tabs -->
+                    <div class="fleet-list" id="fleetTabs">
+                        <button class="fleet-item active" onclick="selectWorker(0)">
+                            <span class="fleet-dot green"></span>
+                            <div class="fleet-info">
+                                <strong>Ahmet Yılmaz</strong>
+                                <small>WRK-001 · Kimya B2</small>
+                            </div>
+                            <span class="fleet-state" id="fleetState0">GÜVENLİ</span>
+                        </button>
+                        <button class="fleet-item" onclick="selectWorker(1)">
+                            <span class="fleet-dot green"></span>
+                            <div class="fleet-info">
+                                <strong>Ayşe Kaya</strong>
+                                <small>WRK-002 · Depo C1</small>
+                            </div>
+                            <span class="fleet-state" id="fleetState1">GÜVENLİ</span>
+                        </button>
+                        <button class="fleet-item" onclick="selectWorker(2)">
+                            <span class="fleet-dot green"></span>
+                            <div class="fleet-info">
+                                <strong>Can Özdemir</strong>
+                                <small>WRK-003 · Reaktör A1</small>
+                            </div>
+                            <span class="fleet-state" id="fleetState2">GÜVENLİ</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Stats -->
+                <div class="sidebar-section">
+                    <h3 class="sidebar-title">📊 Anlık Özet</h3>
+                    <div class="quick-stats">
+                        <div class="qs-item safe" id="qsSafe"><span class="qs-num">3</span><span>Güvenli</span></div>
+                        <div class="qs-item warn" id="qsWarn"><span class="qs-num">0</span><span>Uyarı</span></div>
+                        <div class="qs-item danger" id="qsDanger"><span class="qs-num">0</span><span>Kritik</span></div>
+                    </div>
+                </div>
+
+                <!-- Sim Controls -->
+                <div class="sidebar-section">
+                    <h3 class="sidebar-title">🎮 Simülasyon Kontrolleri</h3>
+                    <div class="sim-control">
+                        <label>🌡️ Sıcaklık</label>
+                        <div class="sim-row"><input type="range" class="slider" id="tempSlider" min="15" max="80" value="25"><span class="sim-val" id="tempSliderVal">25°C</span></div>
+                    </div>
+                    <div class="sim-control">
+                        <label>🫀 Nabız</label>
+                        <div class="sim-row"><input type="range" class="slider" id="pulseSlider" min="30" max="180" value="80"><span class="sim-val" id="pulseSliderVal">80</span></div>
+                    </div>
+                    <div class="sim-control">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="gasToggle">
+                            <span class="toggle-slider"></span>
+                            <span class="toggle-label">💨 Gaz Sızıntısı</span>
+                        </label>
+                    </div>
+                    <div class="sim-control">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="motionToggle">
+                            <span class="toggle-slider"></span>
+                            <span class="toggle-label">🧎 Hareketsizlik</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- SBC System Health -->
+                <div class="sidebar-section">
+                    <h3 class="sidebar-title">🖥️ SBC Sistem Sağlığı</h3>
+                    <div class="health-bars">
+                        <div class="hbar"><span>CPU</span><div class="hbar-track"><div class="hbar-fill" id="hbCpu" style="width:12%"></div></div><em id="hbCpuVal">12%</em></div>
+                        <div class="hbar"><span>RAM</span><div class="hbar-track"><div class="hbar-fill" id="hbRam" style="width:34%"></div></div><em id="hbRamVal">34%</em></div>
+                        <div class="hbar"><span>Ağ</span><div class="hbar-track"><div class="hbar-fill green" id="hbNet" style="width:98%"></div></div><em id="hbNetVal">98%</em></div>
+                    </div>
+                </div>
+
+                <!-- Priority Engine -->
+                <div class="sidebar-section">
+                    <h3 class="sidebar-title">⚡ Öncelik Motoru</h3>
+                    <div class="priority-list">
+                        <div class="prio-item" id="prio1"><span class="prio-num">1</span><span>Gaz Sızıntısı</span><span class="prio-badge" id="prioGas">—</span></div>
+                        <div class="prio-item" id="prio2"><span class="prio-num">2</span><span>Hareketsizlik</span><span class="prio-badge" id="prioMotion">—</span></div>
+                        <div class="prio-item" id="prio3"><span class="prio-num">3</span><span>Tıbbi Acil</span><span class="prio-badge" id="prioPulse">—</span></div>
+                        <div class="prio-item" id="prio4"><span class="prio-num">4</span><span>Sıcaklık</span><span class="prio-badge" id="prioTemp">—</span></div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- ========== MAIN CONTENT ========== -->
+            <main class="main-content">
+
+                <!-- Row 1: Worker Info + Alert -->
+                <div class="panel worker-panel" id="workerCard">
+                    <div class="worker-row">
+                        <div class="worker-avatar-container">
+                            <div class="worker-avatar" id="workerAvatar">👷</div>
+                            <div class="avatar-ring"></div>
+                        </div>
+                        <div class="worker-meta">
+                            <h2 id="wName">Ahmet Yılmaz</h2>
+                            <div class="worker-tags">
+                                <span class="tag" id="wIdTag">🆔 WRK-001</span>
+                                <span class="tag" id="wZoneTag">📍 Kimya Tesisi - B2</span>
+                                <span class="tag">🕐 08:00 - 16:00</span>
+                                <span class="tag">🛡️ Guardian v2.0</span>
+                                <span class="tag blink-tag">🔋 %96 ⚡</span>
+                                <span class="tag">📡 5G LTE</span>
+                            </div>
+                        </div>
+                        <div class="worker-status-box">
+                            <span class="badge big" id="workerBadge">GÜVENLİ</span>
+                        </div>
+                    </div>
+                    <div class="alert-box" id="alertBox" style="display:none;">
+                        <span id="alertIcon">⚠️</span>
+                        <span id="alertText">--</span>
+                    </div>
+                </div>
+
+                <!-- Section Label -->
+                <div class="section-label">
+                    <span class="section-line"></span>
+                    <span class="section-text">📡 SENSÖR VERİLERİ</span>
+                    <span class="section-line"></span>
+                </div>
+
+                <!-- Row 2: Sensor Grid (4 cols) -->
+                <div class="sensor-row">
+                    <!-- Temperature -->
+                    <div class="panel sensor-panel">
+                        <div class="sensor-header">
+                            <span class="sensor-emoji">🌡️</span>
+                            <div>
+                                <small>Sıcaklık</small>
+                                <div class="sensor-value" id="tempValue">25°C</div>
+                            </div>
+                        </div>
+                        <div class="gauge-container">
+                            <svg class="gauge" viewBox="0 0 200 120">
+                                <path class="gauge-bg" d="M20 100 A80 80 0 0 1 180 100"/>
+                                <path class="gauge-fill" id="tempGauge" d="M20 100 A80 80 0 0 1 180 100" stroke="#00e676"/>
+                            </svg>
+                            <div class="gauge-label" id="tempLabel">Normal</div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="tempChart" width="300" height="60"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Pulse / EKG -->
+                    <div class="panel sensor-panel">
+                        <div class="sensor-header">
+                            <span class="sensor-emoji">🫀</span>
+                            <div>
+                                <small>Kalp Ritmi</small>
+                                <div class="sensor-value" id="pulseValue">80 BPM</div>
+                            </div>
+                        </div>
+                        <div class="ekg-container">
+                            <canvas id="ekgChart" width="300" height="80"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Gas -->
+                    <div class="panel sensor-panel">
+                        <div class="sensor-header">
+                            <span class="sensor-emoji">💨</span>
+                            <div>
+                                <small>Gaz Sensörü</small>
+                                <div class="sensor-value" id="gasValue">Temiz</div>
+                            </div>
+                        </div>
+                        <div class="gas-indicator" id="gasIndicator">
+                            <div class="gas-icon" id="gasIcon">✅</div>
+                            <p id="gasText">Ortam Güvenli</p>
+                        </div>
+                    </div>
+
+                    <!-- Motion -->
+                    <div class="panel sensor-panel">
+                        <div class="sensor-header">
+                            <span class="sensor-emoji">🏃</span>
+                            <div>
+                                <small>Hareket</small>
+                                <div class="sensor-value" id="motionValue">Aktif</div>
+                            </div>
+                        </div>
+                        <div class="motion-indicator">
+                            <div class="motion-icon" id="motionIcon">🏃</div>
+                            <p id="motionText">Personel Hareket Halinde</p>
+                            <div class="motion-timer" id="motionTimer" style="display:none;">
+                                <span>Hareketsizlik:</span>
+                                <strong id="motionCount">0</strong><span>/15 sn</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section Label -->
+                <div class="section-label">
+                    <span class="section-line"></span>
+                    <span class="section-text">🧠 ANALİZ & KONTROL</span>
+                    <span class="section-line"></span>
+                </div>
+
+                <!-- Row 3: AI + Actuators -->
+                <div class="mid-row">
+                    <!-- AI Risk -->
+                    <div class="panel ai-panel">
+                        <div class="panel-header">
+                            <h3>🧠 Yapay Zeka Risk Analizi</h3>
+                            <span class="badge" id="aiBadge">%0 RİSK</span>
+                        </div>
+                        <div class="ai-content">
+                            <div class="ai-ring-container">
+                                <svg class="ai-ring" viewBox="0 0 120 120">
+                                    <circle class="ai-ring-bg" cx="60" cy="60" r="52"/>
+                                    <circle class="ai-ring-fill" id="aiRing" cx="60" cy="60" r="52"/>
+                                </svg>
+                                <div class="ai-ring-label" id="aiScoreText">0</div>
+                            </div>
+                            <div class="ai-details">
+                                <p id="aiInsight">Sistem stabil. Anomali tespit edilmedi.</p>
+                                <div class="ai-bar-bg"><div class="ai-bar-fill" id="aiBar"></div></div>
+                                <div class="ai-factors">
+                                    <span>🌡️ <em id="aiFTemp">0</em></span>
+                                    <span>🫀 <em id="aiFPulse">0</em></span>
+                                    <span>💨 <em id="aiFGas">0</em></span>
+                                    <span>🏃 <em id="aiFMotion">0</em></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Actuators -->
+                    <div class="panel actuator-panel">
+                        <div class="panel-header"><h3>⚙️ Aktüatör Durumları</h3></div>
+                        <div class="actuator-grid">
+                            <div class="actuator" id="actFan">
+                                <div class="actuator-icon" id="fanIcon">🌀</div>
+                                <p>Soğutma Fanı</p>
+                                <span class="act-status off">KAPALI</span>
+                            </div>
+                            <div class="actuator" id="actSiren">
+                                <div class="actuator-icon" id="sirenIcon">🔔</div>
+                                <p>Alarm Sireni</p>
+                                <span class="act-status off">KAPALI</span>
+                            </div>
+                            <div class="actuator" id="actLedG">
+                                <div class="actuator-icon led-icon" id="ledGreen">💚</div>
+                                <p>Yeşil LED</p>
+                                <span class="act-status on">AÇIK</span>
+                            </div>
+                            <div class="actuator" id="actLedY">
+                                <div class="actuator-icon led-icon" id="ledYellow">🟡</div>
+                                <p>Sarı LED</p>
+                                <span class="act-status off">KAPALI</span>
+                            </div>
+                            <div class="actuator" id="actLedR">
+                                <div class="actuator-icon led-icon" id="ledRed">🔴</div>
+                                <p>Kırmızı LED</p>
+                                <span class="act-status off">KAPALI</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 4: Map + Log -->
+                <div class="bottom-row">
+                    <!-- Radar Map -->
+                    <div class="panel map-panel">
+                        <div class="panel-header">
+                            <h3>🗺️ Tesis İçi Konum</h3>
+                            <span class="sensor-value" id="coordsValue" style="font-size:12px">X:45 Y:60</span>
+                        </div>
+                        <div class="radar-container" id="radarMap">
+                            <div class="radar-grid"></div>
+                            <div class="radar-sweep"></div>
+                            <div class="radar-blip" id="workerBlip"></div>
+                            <div class="radar-labels">
+                                <span style="top:10%;left:15%">Depo C1</span>
+                                <span style="top:45%;left:40%">Kimya B2</span>
+                                <span style="top:75%;left:70%">Reaktör A1</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Event Log -->
+                    <div class="panel log-panel">
+                        <div class="panel-header">
+                            <h3>📋 Olay Günlüğü</h3>
+                            <button class="btn-clear" onclick="clearLog()">Temizle</button>
+                        </div>
+                        <div class="log-container" id="logContainer">
+                            <div class="log-entry info">
+                                <span class="log-time">--:--:--</span>
+                                <span class="log-msg">Smart Guardian sistemi başlatılıyor...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 5: Topology -->
+                <div class="panel topo-panel">
+                    <div class="panel-header">
+                        <h3>🌐 Ağ Topolojisi</h3>
+                        <span class="sensor-value" id="packetCount" style="font-size:12px">📦 0 paket</span>
+                    </div>
+                    <div class="topology-visual">
+                        <div class="topo-node server"><span>🖥️</span><p>IoT Server<br><small>192.168.1.100</small></p><div class="conn-dot green"></div></div>
+                        <div class="topo-line"><div class="data-dot" id="dotServerSwitch"></div></div>
+                        <div class="topo-node switch"><span>🔀</span><p>Switch<br><small>Layer 2</small></p><div class="conn-dot green"></div></div>
+                        <div class="topo-line"><div class="data-dot" id="dotSwitchRouter"></div></div>
+                        <div class="topo-node router"><span>📡</span><p>Home Gateway<br><small>192.168.1.1</small></p><div class="conn-dot green"></div></div>
+                        <div class="topo-branch">
+                            <div class="topo-line-h"><div class="data-dot" id="dotRouterSbc"></div></div>
+                            <div class="topo-line-h"><div class="data-dot" id="dotRouterTablet"></div></div>
+                        </div>
+                        <div class="topo-bottom">
+                            <div class="topo-node sbc" id="topoSbc"><span>🧠</span><p>SBC (Kıyafet)<br><small>Wi-Fi</small></p><div class="conn-dot" id="sbcDot"></div></div>
+                            <div class="topo-node tablet"><span>📱</span><p>Tablet (Amir)<br><small>Wi-Fi</small></p><div class="conn-dot green"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <footer class="footer">
+            <p>BYM 413 / CSE 413 - Nesnelerin İnterneti | Smart Guardian IoT Projesi | 2025-2026 Bahar</p>
+        </footer>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
